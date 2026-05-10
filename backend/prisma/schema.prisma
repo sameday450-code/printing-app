@@ -1,0 +1,197 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-1.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Enums ──────────────────────────────────────────────
+
+enum Role {
+  ADMIN
+  EMPLOYEE
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum QRCodeType {
+  GENERAL
+  CATEGORY
+  SERVICE
+}
+
+// ─── Models ─────────────────────────────────────────────
+
+model User {
+  id          String   @id @default(uuid())
+  email       String   @unique @db.VarChar(100)
+  password    String
+  name        String   @db.VarChar(100)
+  phone       String?  @db.VarChar(20)
+  role        Role
+  isActive    Boolean  @default(true)
+  lastLoginAt DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  entries EmployeeEntry[]
+
+  @@index([role, isActive])
+  @@map("users")
+}
+
+model ServiceCategory {
+  id          String  @id @default(uuid())
+  name        String  @unique @db.VarChar(100)
+  description String? @db.VarChar(500)
+  sortOrder   Int     @default(0)
+  isActive    Boolean @default(true)
+
+  services Service[]
+  qrCodes  QRCode[]
+
+  @@index([isActive])
+  @@index([sortOrder])
+  @@map("service_categories")
+}
+
+model Service {
+  id          String  @id @default(uuid())
+  name        String  @db.VarChar(100)
+  description String? @db.VarChar(500)
+  basePrice   Decimal @db.Decimal(10, 2)
+  categoryId  String
+  sortOrder   Int     @default(0)
+  isActive    Boolean @default(true)
+
+  category       ServiceCategory      @relation(fields: [categoryId], references: [id])
+  qualityOptions ServiceQualityOption[]
+  sizeOptions    ServiceSizeOption[]
+  bookings       Booking[]
+  entries        EmployeeEntry[]
+  qrCodes        QRCode[]
+
+  @@unique([name, categoryId])
+  @@index([categoryId])
+  @@index([isActive])
+  @@index([sortOrder])
+  @@map("services")
+}
+
+model ServiceQualityOption {
+  id        String  @id @default(uuid())
+  serviceId String
+  name      String  @db.VarChar(100)
+  unitPrice Decimal @db.Decimal(10, 2)
+  sortOrder Int     @default(0)
+  isActive  Boolean @default(true)
+
+  service  Service         @relation(fields: [serviceId], references: [id])
+  bookings Booking[]
+  entries  EmployeeEntry[]
+
+  @@unique([serviceId, name])
+  @@index([serviceId])
+  @@index([isActive])
+  @@map("service_quality_options")
+}
+
+model ServiceSizeOption {
+  id        String  @id @default(uuid())
+  serviceId String
+  name      String  @db.VarChar(100)
+  sortOrder Int     @default(0)
+  isActive  Boolean @default(true)
+
+  service  Service   @relation(fields: [serviceId], references: [id])
+  bookings Booking[]
+
+  @@unique([serviceId, name])
+  @@index([serviceId])
+  @@index([isActive])
+  @@map("service_size_options")
+}
+
+model Booking {
+  id              String        @id @default(uuid())
+  bookingNumber   String
+  customerName    String        @db.VarChar(100)
+  customerPhone   String        @db.VarChar(20)
+  customerEmail   String?
+  categoryId      String
+  serviceId       String
+  qualityId       String?
+  sizeId          String?
+  quantity        Int
+  unitPrice       Decimal       @db.Decimal(10, 2)
+  totalAmount     Decimal       @db.Decimal(10, 2)
+  preferredDate   DateTime
+  preferredTime   String
+  additionalNotes String?       @db.VarChar(1000)
+  qrCodeId        String?
+  status          BookingStatus @default(PENDING)
+  createdAt       DateTime      @default(now())
+
+  service  Service              @relation(fields: [serviceId], references: [id])
+  quality  ServiceQualityOption? @relation(fields: [qualityId], references: [id])
+  size     ServiceSizeOption?   @relation(fields: [sizeId], references: [id])
+  qrCode   QRCode?              @relation(fields: [qrCodeId], references: [id])
+
+  @@index([status])
+  @@index([serviceId])
+  @@index([categoryId])
+  @@index([preferredDate])
+  @@index([createdAt])
+  @@map("bookings")
+}
+
+model EmployeeEntry {
+  id          String   @id @default(uuid())
+  entryNumber String
+  employeeId  String
+  serviceId   String
+  qualityId   String?
+  quantity    Int
+  unitPrice   Decimal  @db.Decimal(10, 2)
+  totalAmount Decimal  @db.Decimal(10, 2)
+  createdAt   DateTime @default(now())
+
+  employee User                  @relation(fields: [employeeId], references: [id])
+  service  Service               @relation(fields: [serviceId], references: [id])
+  quality  ServiceQualityOption? @relation(fields: [qualityId], references: [id])
+
+  @@index([employeeId])
+  @@index([serviceId])
+  @@index([createdAt])
+  @@map("employee_entries")
+}
+
+model QRCode {
+  id         String     @id @default(uuid())
+  name       String     @db.VarChar(100)
+  type       QRCodeType @default(GENERAL)
+  targetUrl  String
+  categoryId String?
+  serviceId  String?
+  scans      Int        @default(0)
+  isActive   Boolean    @default(true)
+  createdAt  DateTime   @default(now())
+
+  category ServiceCategory? @relation(fields: [categoryId], references: [id])
+  service  Service?         @relation(fields: [serviceId], references: [id])
+  bookings Booking[]
+
+  @@index([categoryId])
+  @@index([serviceId])
+  @@index([createdAt])
+  @@map("qr_codes")
+}
