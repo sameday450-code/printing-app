@@ -31,24 +31,17 @@ export default function Login() {
   };
 
   return (
-    <div className="login-page relative flex min-h-screen items-center justify-center overflow-hidden px-4">
-      {/* Animated gradient background */}
-      <div className="absolute inset-0 bg-gradient-to-br from-primary-900 via-secondary-900 to-primary-800" />
-
-      {/* Floating orbs */}
-      <div className="login-orb login-orb-1" />
-      <div className="login-orb login-orb-2" />
-      <div className="login-orb login-orb-3" />
-
-      {/* Subtle grid overlay */}
-      <div
-        className="absolute inset-0 opacity-[0.03]"
-        style={{
-          backgroundImage:
-            'linear-gradient(rgba(255,255,255,.5) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.5) 1px, transparent 1px)',
-          backgroundSize: '60px 60px',
-        }}
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden px-4">
+      {/* Background image */}
+      <img
+        src="/bg.jpeg"
+        alt=""
+        className="absolute inset-0 h-full w-full object-cover"
+        aria-hidden="true"
       />
+
+      {/* Dark overlay to ensure readability */}
+      <div className="absolute inset-0 bg-black/50" />
 
       {/* Card */}
       <div className="relative z-10 w-full max-w-[420px]">
